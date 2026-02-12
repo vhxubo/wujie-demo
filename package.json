@@ -1,0 +1,15 @@
+{
+  "name": "wujie-demo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "concurrently \"pnpm run dev:host\" \"pnpm run dev:subapp\" \"pnpm run dev:subapp-vue2\"",
+    "dev:host": "cd packages/wujie-host && pnpm dev --port 4000",
+    "dev:subapp": "cd packages/wujie-subapp && pnpm dev --port 4002",
+    "dev:subapp-vue2": "cd packages/wujie-subapp-vue2 && pnpm dev --port 8082",
+    "stop": "lsof -ti :4000,4002,8082 | xargs kill -9 2>/dev/null || echo 'No processes to kill'"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
