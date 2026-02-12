@@ -4,7 +4,7 @@
       <h3>Vue 2.6 子应用</h3>
       <span class="badge">Vue 2.6</span>
     </div>
-    
+
     <RemoteCard
       :title="wujieData.title || '默认标题'"
       :content="wujieData.content || '默认内容'"
@@ -13,58 +13,51 @@
       @increment="handleIncrement"
       @decrement="handleDecrement"
     />
-    
+
     <div class="counter-display">
-      <p>当前计数: {{ count }}</p>
-      <p>来自父应用的数据: {{ wujieData }}</p>
+      <p>当前计数: {{ wujieData.count }}</p>
     </div>
   </div>
 </template>
 
 <script>
-import RemoteCard from './components/RemoteCard.vue'
+import RemoteCard from "./components/RemoteCard.vue";
+import WujieVue from "wujie-vue2";
 
 export default {
-  name: 'App',
+  name: "App",
   components: {
-    RemoteCard
+    RemoteCard,
   },
   data() {
     return {
-      count: 0,
-      wujieData: {}
-    }
+      wujieData: { count: 0 },
+    };
   },
-  // Vue 2.6 使用 created 获取 wujie 传递的数据
   created() {
-    // 从 this.$root.wujieData 获取 Wujie 传递的数据
     if (this.$root.wujieData) {
-      this.wujieData = this.$root.wujieData
-      console.log('Received from host:', this.wujieData)
+      this.wujieData = this.$root.wujieData;
     }
   },
-  // 监听 wujieData 变化
-  watch: {
-    wujieData: {
-      handler(newVal) {
-        console.log('wujieData updated:', newVal)
-        // 确保响应式更新
-        this.$forceUpdate()
-      },
-      deep: true
-    }
+  mounted() {
+    $wujie.bus.$on("wujie:info", (value) => {
+      this.wujieData = value;
+    });
+  },
+  beforeDestroy() {
+    $wujie.bus.$off("wujie:info");
   },
   methods: {
     handleIncrement(value) {
-      this.count = value
-      console.log('Incremented:', value)
+      this.wujieData.count++;
+      $wujie.bus.$emit("updateInfo", this.wujieData);
     },
     handleDecrement(value) {
-      this.count = value
-      console.log('Decremented:', value)
-    }
-  }
-}
+      this.wujieData.count--;
+      $wujie.bus.$emit("updateInfo", this.wujieData);
+    },
+  },
+};
 </script>
 
 <style scoped>

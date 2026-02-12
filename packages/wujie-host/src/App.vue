@@ -15,21 +15,29 @@
       <!-- Vue 2.6 远程组件 - 带传参 -->
       <section class="remote-section">
         <h2>远程组件 (Vue 2.6) - 传参演示</h2>
-        
+
         <!-- 收到子应用通知的提示 -->
         <div v-if="notificationMessage" class="notification-toast">
           {{ notificationMessage }}
         </div>
-        
+
         <!-- 传参控制面板 -->
         <div class="params-panel">
           <div class="param-group">
             <label>标题:</label>
-            <input v-model="vue2Params.title" type="text" placeholder="卡片标题" />
+            <input
+              v-model="vue2Params.title"
+              type="text"
+              placeholder="卡片标题"
+            />
           </div>
           <div class="param-group">
             <label>内容:</label>
-            <textarea v-model="vue2Params.content" placeholder="卡片内容" rows="2"></textarea>
+            <textarea
+              v-model="vue2Params.content"
+              placeholder="卡片内容"
+              rows="2"
+            ></textarea>
           </div>
           <div class="param-group">
             <label>计数:</label>
@@ -37,7 +45,11 @@
           </div>
           <div class="param-group">
             <label>用户名:</label>
-            <input v-model="vue2Params.userInfo.name" type="text" placeholder="用户名称" />
+            <input
+              v-model="vue2Params.userInfo.name"
+              type="text"
+              placeholder="用户名称"
+            />
           </div>
           <div class="param-group">
             <label>角色:</label>
@@ -46,9 +58,6 @@
               <option value="editor">编辑者</option>
               <option value="viewer">浏览者</option>
             </select>
-          </div>
-          <div class="param-group" style="margin-top: 12px;">
-            <button @click="updateSubappParams" class="update-btn">更新子应用</button>
           </div>
         </div>
 
@@ -60,11 +69,7 @@
           url="http://localhost:8082/"
           :props="vue2Params"
           :sync="true"
-          @beforeLoad="handleBeforeLoad"
-          @beforeMount="handleBeforeMount"
-          @afterMount="handleAfterMount"
-          @beforeUnmount="handleBeforeUnmount"
-          @afterUnmount="handleAfterUnmount"
+          @updateInfo="handleUpdateInfo"
         />
       </section>
 
@@ -84,67 +89,54 @@
 </template>
 
 <script setup>
-import { reactive, ref, computed, onMounted, onUnmounted } from 'vue'
-import LocalCard from './components/LocalCard.vue'
-import WujieVue from 'wujie-vue3'
+import { reactive, ref, computed, onMounted, onUnmounted, watch } from "vue";
+import LocalCard from "./components/LocalCard.vue";
+import WujieVue from "wujie-vue3";
 
+const { bus } = WujieVue;
 const vue2Params = reactive({
-  title: 'Wujie 传参卡片',
-  content: '这是一个通过 Wujie 从主应用传递参数到 Vue 2.6 子应用的卡片组件。',
+  title: "Wujie 传参卡片",
+  content: "这是一个通过 Wujie 从主应用传递参数到 Vue 2.6 子应用的卡片组件。",
   count: 10,
   userInfo: {
-    name: '张三',
-    role: 'admin'
+    name: "张三",
+    role: "admin",
   },
-  isHighlight: true
-})
+  isHighlight: true,
+});
 
-// 更新子应用参数 - Wujie 会自动通过 __WUJIE_UPDATE_PROPS__ 传递
-const updateSubappParams = () => {
-  console.log('Params updated:', JSON.stringify(vue2Params, null, 2))
-}
+watch(
+  vue2Params,
+  (value) => {
+    bus.$emit("wujie:info", value);
+  },
+  { deep: true },
+);
 
 // 接收子应用通知
-const notificationMessage = ref('')
+const notificationMessage = ref("");
 
 const handleMessage = (event) => {
-  if (event.data?.type === 'wujie:notify') {
-    console.log('收到子应用通知:', event.data.data)
-    notificationMessage.value = '收到！'
+  if (event.data?.type === "wujie:notify") {
+    console.log("收到子应用通知:", event.data.data);
+    notificationMessage.value = "收到！";
     setTimeout(() => {
-      notificationMessage.value = ''
-    }, 3000)
+      notificationMessage.value = "";
+    }, 3000);
   }
-}
+};
 
 onMounted(() => {
-  window.addEventListener('message', handleMessage)
-})
+  window.addEventListener("message", handleMessage);
+});
 
 onUnmounted(() => {
-  window.removeEventListener('message', handleMessage)
-})
+  window.removeEventListener("message", handleMessage);
+});
 
-// Wujie 生命周期事件处理
-const handleBeforeLoad = () => {
-  console.log('Vue2.6 Subapp beforeLoad')
-}
-
-const handleBeforeMount = () => {
-  console.log('Vue2.6 Subapp beforeMount')
-}
-
-const handleAfterMount = () => {
-  console.log('Vue2.6 Subapp afterMount')
-}
-
-const handleBeforeUnmount = () => {
-  console.log('Vue2.6 Subapp beforeUnmount')
-}
-
-const handleAfterUnmount = () => {
-  console.log('Vue2.6 Subapp afterUnmount')
-}
+const handleUpdateInfo = (value) => {
+  vue2Params = Object.assign(vue2Params, value);
+};
 </script>
 
 <style scoped>
