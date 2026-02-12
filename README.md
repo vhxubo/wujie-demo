@@ -65,50 +65,161 @@ pnpm install
 
 ## 启动方式
 
-### 方式一：单独启动（推荐用于开发调试）
+### 前置要求
+
+确保已安装依赖：
+```bash
+pnpm install
+```
+
+### 方式一：批量启动所有应用（推荐）
+
+一键启动主应用 + 所有子应用：
+```bash
+pnpm dev
+```
+
+### 方式二：单独启动
 
 分别启动每个应用：
 
 ```bash
-# 启动 Wujie 主应用
-pnpm --filter wujie-host dev --port 4000
+# 启动 Wujie 主应用（端口 4000）
+pnpm dev:host
 
-# 启动 Wujie Vue 3 子应用
-pnpm --filter wujie-subapp dev --port 4002
+# 启动 Wujie Vue 3 子应用（端口 4002）
+pnpm dev:subapp
 
-# 启动 Wujie Vue 2.6 子应用
-pnpm --filter wujie-subapp-vue2 dev --port 8082
+# 启动 Wujie Vue 2.6 子应用（端口 8082）
+pnpm dev:subapp-vue2
 ```
 
-### 方式二：批量启动
+### 停止所有服务
 
 ```bash
-# 启动所有 Wujie 相关应用
-pnpm -r --filter wujie-* dev --filter "!wujie-host" --port 4002 &
-sleep 3
-pnpm --filter wujie-host dev --port 4000
+pnpm stop
 ```
 
-### 方式三：使用脚本启动
+### 访问地址
 
-在 `package.json` 中添加启动脚本：
+| 应用 | 地址 |
+|------|------|
+| Wujie 主应用 | http://localhost:4000 |
+| Wujie Vue 3 子应用 | http://localhost:4002 |
+| Wujie Vue 2.6 子应用 | http://localhost:8082 |
 
-```json
-{
-  "scripts": {
-    "dev:host": "cd packages/wujie-host && pnpm dev --port 4000",
-    "dev:subapp": "cd packages/wujie-subapp && pnpm dev --port 4001",
-    "dev:subapp-vue2": "cd packages/wujie-subapp-vue2 && pnpm dev --port 8082",
-    "dev:all": "concurrently \"pnpm dev:host\" \"pnpm dev:subapp\" \"pnpm dev:subapp-vue2\""
-  }
-}
+## 包结构与依赖关系
+
+```
+wujie-demo/
+├── pnpm-workspace.yaml          # 工作区配置
+├── package.json                 # 根目录脚本
+└── packages/
+    ├── vue2-cards/              # 📦 共享组件库
+    │   ├── src/
+    │   │   ├── Card.vue         # 卡片组件
+    │   │   └── index.js         # 导出入口
+    │   └── package.json
+    │
+    ├── vue2-app/                # 🔧 Vue 2.6 独立应用
+    │   ├── src/
+    │   │   ├── App.vue
+    │   │   └── main.js
+    │   └── package.json
+    │
+    ├── vue3-app/                # 🔧 Vue 3 独立应用
+    │   ├── src/
+    │   │   ├── App.vue
+    │   │   └── main.js
+    │   └── package.json
+    │
+    ├── wujie-subapp/            # 🚀 Wujie Vue 3 子应用
+    │   ├── src/
+    │   │   ├── App.vue
+    │   │   └── main.js          # Wujie 生命周期入口
+    │   └── package.json
+    │
+    ├── wujie-subapp-vue2/       # 🚀 Wujie Vue 2.6 子应用
+    │   ├── src/
+    │   │   ├── App.vue
+    │   │   ├── main.js          # Wujie 生命周期入口
+    │   │   └── components/
+    │   │       └── RemoteCard.vue
+    │   └── package.json
+    │
+    └── wujie-host/              # 🏠 Wujie 主应用
+        ├── src/
+        │   ├── App.vue          # 主应用入口
+        │   ├── main.js
+        │   └── components/
+        │       └── LocalCard.vue
+        └── package.json
 ```
 
-然后运行：
+### 模块关联图
 
-```bash
-pnpm dev:all
 ```
+┌─────────────────────────────────────────────────────────────────┐
+│                      wujie-demo (Monorepo)                      │
+└─────────────────────────────────────────────────────────────────┘
+                                 │
+         ┌───────────────────────┼───────────────────────┐
+         │                       │                       │
+         ▼                       ▼                       ▼
+┌─────────────────┐   ┌─────────────────┐   ┌─────────────────┐
+│   vue2-cards    │   │    vue2-app     │   │    vue3-app     │
+│   (共享组件库)    │   │  (Vue 2.6 应用)  │   │  (Vue 3 应用)    │
+│                 │   │                 │   │                 │
+│ 被 vue2-app     │   │ 独立运行         │   │ 独立运行         │
+│ 和 vue3-app     │   │ 使用 vue2-cards │   │ 使用 vue2-cards │
+│ 引用为依赖       │   │                 │   │                 │
+└─────────────────┘   └─────────────────┘   └─────────────────┘
+         │                       │                       │
+         └───────────────────────┼───────────────────────┘
+                                 │
+                                 ▼
+┌─────────────────────────────────────────────────────────────────┐
+│                        wujie-host (主应用)                       │
+│                        http://localhost:4000                     │
+│                                                                 │
+│  ┌─────────────────────┐  ┌─────────────────────┐              │
+│  │  LocalCard (本地)    │  │  WujieVue 容器       │              │
+│  │                     │  │                     │              │
+│  │  直接渲染           │  │  嵌入子应用          │              │
+│  └─────────────────────┘  └─────────────────────┘              │
+└─────────────────────────────────────────────────────────────────┘
+                                 │
+                                 ▼
+              ┌──────────────────┴──────────────────┐
+              │                                      │
+              ▼                                      ▼
+┌─────────────────────────────┐   ┌─────────────────────────────┐
+│    wujie-subapp (Vue 3)     │   │   wujie-subapp-vue2 (Vue 2)  │
+│    端口: 4002                │   │    端口: 8082                 │
+│                             │   │                             │
+│  被主应用通过 iframe 加载    │   │  被主应用通过 iframe 加载     │
+│                             │   │                             │
+│  mount() 接收主应用传参      │   │  mount() 接收主应用传参       │
+└─────────────────────────────┘   └─────────────────────────────┘
+```
+
+### 依赖说明
+
+| 包名 | 类型 | 依赖 | 说明 |
+|------|------|------|------|
+| `vue2-cards` | 共享组件库 | vue, vue-demi | 提供跨版本兼容的 Card 组件 |
+| `vue2-app` | 独立应用 | vue, vue2-cards | Vue 2.6 消费组件库 |
+| `vue3-app` | 独立应用 | vue, vue2-cards | Vue 3 消费组件库 |
+| `wujie-host` | 主应用 | vue, wujie-vue3 | 微前端容器，集成子应用 |
+| `wujie-subapp` | 子应用 | vue, wujie-vue3 | Vue 3 子应用，可被主应用加载 |
+| `wujie-subapp-vue2` | 子应用 | vue, vue-router, wujie-vue2 | Vue 2.6 子应用，支持路由和传参 |
+
+### 工作区特性
+
+使用 pnpm workspace 实现：
+- **跨包引用**：`vue2-cards` 通过 `workspace:*` 被其他包引用
+- ** hoisting**：根目录安装共享依赖
+- **并行开发**：各包可独立开发和测试
 
 ## 测试使用说明
 
